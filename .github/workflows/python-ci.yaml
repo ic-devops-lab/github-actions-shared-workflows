@@ -55,7 +55,7 @@ jobs:
 
     steps:
       - name: Prepare Python environment
-        uses: ic-devops-lab/github-actions-shared-workflows/actions/pyproject-setup@main
+        uses: ic-devops-lab/github-actions-shared-workflows/actions/pyproject-setup@v1.0.0
         with:
           python-version: ${{ inputs.python-version }}
 
@@ -80,7 +80,7 @@ jobs:
 
     steps:
       - name: Prepare Python environment
-        uses: ic-devops-lab/github-actions-shared-workflows/actions/pyproject-setup@main
+        uses: ic-devops-lab/github-actions-shared-workflows/actions/pyproject-setup@v1.0.0
         with:
           python-version: ${{ inputs.python-version }}
 
@@ -119,7 +119,7 @@ jobs:
 
     steps:
       - name: Prepare Python environment
-        uses: ic-devops-lab/github-actions-shared-workflows/actions/pyproject-setup@main
+        uses: ic-devops-lab/github-actions-shared-workflows/actions/pyproject-setup@v1.0.0
         with:
           python-version: ${{ inputs.python-version }}
           install-dependencies: "false"
