@@ -50,10 +50,10 @@ Consumer repositories define **when** workflows execute and provide project-spec
 .
 ├── .github/
 │   └── workflows/
-│       ├── python-ci.yml
+│       ├── python-ci.yaml
 │       └── secrets-demo.yml
 ├── actions/
-│   └── python-setup/
+│   └── pyproject-setup/
 │       └── action.yml
 ├── docs/
 └── README.md
@@ -65,7 +65,7 @@ Consumer repositories define **when** workflows execute and provide project-spec
 
 ### Python CI
 
-**Location:** `.github/workflows/python-ci.yml`
+**Location:** `.github/workflows/python-ci.yaml`
 
 A configurable CI workflow for Python projects using `uv` for dependency and environment management.
 
@@ -123,7 +123,7 @@ permissions:
 
 jobs:
   ci:
-    uses: ic-devops-lab/github-actions-shared-workflows/.github/workflows/python-ci.yml@main
+    uses: ic-devops-lab/github-actions-shared-workflows/.github/workflows/python-ci.yaml@main
     with:
       python-version: "3.13"
       runner-group: devops-lab-runners
