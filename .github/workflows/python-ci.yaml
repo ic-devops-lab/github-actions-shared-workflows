@@ -1,0 +1,143 @@
+name: Reusable Python CI
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        type: string
+        required: false
+        default: "3.13"
+
+      runner-group:
+        type: string
+        required: false
+        default: devops-lab-runners
+
+      runner-label:
+        type: string
+        required: false
+        default: docker
+
+      run-quality-checks:
+        type: boolean
+        default: true
+
+      run-tests:
+        type: boolean
+        default: true
+
+      build-package:
+        type: boolean
+        default: true
+
+      artifact-retention-days:
+        type: number
+        default: 3
+
+    outputs:
+      build-id:
+        description: Generated build identifier
+        value: ${{ jobs.build.outputs.build-id }}
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Code quality
+    if: ${{ inputs.run-quality-checks }}
+
+    runs-on:
+      group: ${{ inputs.runner-group }}
+      labels: ${{ inputs.runner-label }}
+
+    timeout-minutes: 10
+
+    steps:
+      - name: Prepare Python environment
+        uses: ic-devops-lab/github-actions-shared-workflows/actions/pyproject-setup@main
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy src
+
+  tests:
+    name: Unit tests
+    if: ${{ inputs.run-tests }}
+
+    runs-on:
+      group: ${{ inputs.runner-group }}
+      labels: ${{ inputs.runner-label }}
+
+    timeout-minutes: 15
+
+    steps:
+      - name: Prepare Python environment
+        uses: ic-devops-lab/github-actions-shared-workflows/actions/pyproject-setup@main
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Run tests
+        run: uv run pytest
+
+  build:
+    name: Build package
+
+    needs:
+      - quality
+      - tests
+
+    if: >-
+      ${{
+        !cancelled() &&
+        inputs.build-package &&
+        (
+          needs.quality.result == 'success' ||
+          needs.quality.result == 'skipped'
+        ) &&
+        (
+          needs.tests.result == 'success' ||
+          needs.tests.result == 'skipped'
+        )
+      }}
+
+    runs-on:
+      group: ${{ inputs.runner-group }}
+      labels: ${{ inputs.runner-label }}
+
+    timeout-minutes: 10
+
+    outputs:
+      build-id: ${{ steps.metadata.outputs.build-id }}
+
+    steps:
+      - name: Prepare Python environment
+        uses: ic-devops-lab/github-actions-shared-workflows/actions/pyproject-setup@main
+        with:
+          python-version: ${{ inputs.python-version }}
+          install-dependencies: "false"
+
+      - name: Generate build metadata
+        id: metadata
+        shell: bash
+        run: |
+          BUILD_ID="${GITHUB_SHA::7}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "build-id=$BUILD_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Build package
+        run: uv build
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-package-${{ steps.metadata.outputs.build-id }}
+          path: dist/
+          retention-days: ${{ inputs.artifact-retention-days }}
+          if-no-files-found: error
